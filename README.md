@@ -1,8 +1,6 @@
 # Mystic Fantasy
 
-Een rustige 3D-dierensimulator. Je leeft als draak of gevleugelde eenhoorn in zes werelden, onder water, in de ruimte en op de maan. Zonder punten of opdrachten. Geef je dier een naam en neem een of twee veulens of babydraakjes mee. Namen en keuzes blijven op het apparaat zelf.
-
-**Spelen:** https://dolfzonneveld-max.github.io/wilde-vallei/
+Een rustige 3D-dierensimulator. Je leeft als draak of gevleugelde eenhoorn in zes werelden, onder water, in de ruimte en op de maan. Zonder punten of opdrachten. Geef je dier een naam en neem een of twee veulens of babydraakjes mee. Laat je dier slapen, of speel samen met twee iPads. Namen en keuzes blijven op het apparaat zelf, behalve als je samen speelt: dan gaan je dier, je ruiter en je bewegingen versleuteld naar de andere iPad, via openbare doorgeefservers (shiftr.io, EMQX, HiveMQ, PeerJS, WebTorrent) of rechtstreeks.
 
 ## Op een tablet zetten
 
