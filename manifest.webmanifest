@@ -1,0 +1,39 @@
+{
+ "id": "./",
+ "name": "Mystic Fantasy",
+ "short_name": "Mystic Fantasy",
+ "description": "Leef als draak of eenhoorn in zes werelden, onder water en op de maan.",
+ "lang": "nl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#1d2119",
+ "theme_color": "#1d2119",
+ "categories": [
+  "games",
+  "kids"
+ ],
+ "icons": [
+  {
+   "src": "icoon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icoon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icoon-rond-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

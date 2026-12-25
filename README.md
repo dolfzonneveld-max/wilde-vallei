@@ -1,0 +1,21 @@
+# Mystic Fantasy
+
+Een rustige 3D-dierensimulator. Je leeft als draak of gevleugelde eenhoorn in zes werelden, onder water, in de ruimte en op de maan. Zonder punten of opdrachten. Geef je dier een naam en neem een of twee veulens of babydraakjes mee. Namen en keuzes blijven op het apparaat zelf.
+
+**Spelen:** https://dolfzonneveld-max.github.io/wilde-vallei/
+
+## Op een tablet zetten
+
+- **iPad:** open het adres in Safari, tik op de deelknop, op Toon meer en op Zet op beginscherm. Zet Open als webapp aan en tik op Voeg toe.
+- **Android:** open het adres in Chrome, tik op de drie puntjes, op Installeren en snelkoppeling maken en op Installeren.
+- Open daarna de app en tik op Bewaar alles voor onderweg. Dan speelt het spel ook zonder internet.
+
+## Bestanden
+
+- `index.html` is het spel.
+- `pak/` bevat de werelden, dieren en geluiden.
+- `lib/` bevat three.js (MIT) en fflate (MIT).
+- `fonts/` bevat Marcellus en Hanken Grotesk (SIL Open Font License, zie `fonts/LICENTIE.txt`).
+- `sw.js` bewaart de app op het apparaat en haalt nieuwe versies op.
+
+Alle bronnen en licenties van dieren, mensen, landschappen, beelden en geluiden staan in het spel achter de knop Over.

@@ -1,0 +1,11 @@
+/* houdt de app op het apparaat, zodat hij ook zonder internet start. Een nieuwe versie wordt eerst helemaal binnengehaald en pas daarna gebruikt */
+const V='10dc036d41',SCHIL=["./","index.html","manifest.webmanifest","fonts/hanken-grotesk-latin-400-normal.woff2","fonts/hanken-grotesk-latin-600-normal.woff2","fonts/marcellus-latin-400-normal.woff2","lib/BufferGeometryUtils.js","lib/GLTFLoader.js","lib/SkeletonUtils.js","lib/fflate.js","lib/three.js","icoon-180.png","icoon-192.png","icoon-512.png","icoon-rond-512.png"],PK={"dal":"05a6a9185f","deel":"982371bb52","draak_fire":"a6e5d39f74","draak_forest":"77af412963","draak_ice":"d5ee9f2dbe","fries":"f83b627ff9","ijs":"5b4f702a15","jong_arabian":"c3dc7910cf","jong_fire":"471c3ce445","jong_forest":"d68d85bbe0","jong_friesian":"9ea25985b3","jong_ice":"df874e8bb0","jong_palomino":"d1f369b88b","kern":"1b097b9349","palomino":"5455986cb1","ruimte":"0e32ecbeb1","start":"d091194514","trop":"50d12a0ff3","vachten":"090646ac17","vuur":"b129094173","wolk":"83160b49a0","zand":"d95b029af3"};
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open('wv-'+V);await c.addAll(SCHIL.map(u=>new Request(u,{cache:'reload'})));
+  /* pakketten die al bewaard waren alvast in de nieuwe uitvoering ophalen */
+  const p=await caches.open('wv-pak'),oud=new Set((await p.keys()).map(r=>r.url.split('/pak/')[1]));
+  for(const n in PK){const s=n+'.bin?v='+PK[n];if(!oud.has(s)&&[...oud].some(x=>x.startsWith(n+'.bin?')))await p.add(new Request('pak/'+s))}})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('wv-')&&k!='wv-pak'&&k!='wv-'+V)await caches.delete(k);
+  const p=await caches.open('wv-pak');for(const r of await p.keys()){const[n,v]=r.url.split('/pak/')[1].split('.bin?v=');if(PK[n]!=v)await p.delete(r)}await clients.claim()})()));
+self.addEventListener('message',e=>{if(e.data=='nu')self.skipWaiting()});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||u.origin!=location.origin||u.pathname.includes('/pak/')||!u.href.startsWith(self.registration.scope))return;
+  e.respondWith((async()=>{const c=await caches.open('wv-'+V);return await c.match(e.request,{ignoreSearch:true})||(e.request.mode=='navigate'&&await c.match('index.html'))||fetch(e.request)})())});
