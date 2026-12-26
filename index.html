@@ -248,7 +248,12 @@ async function start(){try{const b=await neem('start');for(const u in IX)if(IX[u
 async function mist(){const k=await kast();if(!k)return Object.keys(PK);const s=new Set((await k.keys()).map(r=>r.url.split('/pak/')[1]));return Object.keys(PK).filter(n=>!s.has(n+'.bin?v='+PK[n][0]))}
 const grootte=L=>L.reduce((a,n)=>a+PK[n][1],0);
 async function alles(meld){const L=await mist(),T=grootte(L);let g=0;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}for(const n of L){await neem(n,d=>{g+=d;meld(g/T)});clearTimeout(P[n]&&P[n].k);delete P[n]}return(await mist()).length==0}
-return{haal,plaat:u=>PL[u]||u,klaar:start(),mist,alles,grootte}})();
+/* bijwerken: welke bewaarde pakketten zijn er in de nieuwe versie veranderd en nog niet binnen? */
+async function nieuw(N){const k=await kast();if(!k)return[];const s=new Set((await k.keys()).map(r=>r.url.split('/pak/')[1])),oud=new Set([...s].map(x=>x.split('.bin')[0]));return Object.keys(N).filter(n=>!s.has(n+'.bin?v='+N[n][0])&&(oud.has(n)||!(n in PK)&&oud.size>18))}
+async function halen(n,[h,m],f){const u='pak/'+n+'.bin?v='+h,r=await fetch(u+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(n);const ch=[],rd=r.body&&r.body.getReader();if(rd)for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);f(value.length)}else{const b=await r.arrayBuffer();ch.push(b);f(b.byteLength)}
+  const b=new Blob(ch);if(b.size!=m)throw Error('maat '+n);if(self.crypto&&crypto.subtle){const d=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(!d.startsWith(h))throw Error('inhoud '+n)}
+  await(await kast()).put(u,new Response(b,{headers:{'content-type':'application/octet-stream'}}))}
+return{haal,nieuw,halen,plaat:u=>PL[u]||u,klaar:start(),mist,alles,grootte}})();
 /* knoppen van de app op het startscherm: op het beginscherm zetten, alles bewaren en bijwerken */
 (()=>{const $=i=>document.getElementById(i),kop=document.querySelector('#menu header'),bak=document.createElement('div');bak.id='app';kop.append(bak);
 const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>0,and=/Android/.test(ua);
@@ -265,14 +270,33 @@ if(!los)knop('a-zet','Zet op het beginscherm',async()=>{if(vraag){const v=vraag;
 let bezig=0;async function bewaar(){if(bezig)return;const L=await WVAPP.mist();if(!L.length){weg('a-bew');return}knop('a-bew',`Bewaar alles voor onderweg (${mb(WVAPP.grootte(L))})`,async()=>{if(bezig)return;bezig=1;const b=$('a-bew');b.textContent='Bewaren: 0%';let ok=0;try{ok=await WVAPP.alles(p=>{b.style.setProperty('--p',p.toFixed(3));b.textContent='Bewaren: '+Math.round(p*100)+'%'})}catch(e){}bezig=0;b.style.removeProperty('--p');if(ok){b.textContent='Speelt nu ook zonder internet';b.onclick=()=>weg('a-bew');setTimeout(()=>weg('a-bew'),9e3)}else{b.textContent='Het lukte niet helemaal. Tik om verder te gaan';b.onclick=()=>{bewaar().then(()=>{const c=$('a-bew');c&&c.click()})}}})}
 /* pas als de wereld geladen is, dan is bekend wat er al staat */
 if(los){const w=setInterval(()=>{if(!$('go').disabled){clearInterval(w);bewaar()}},700)}
-/* ---- nieuwe versie ---- */
-if('serviceWorker'in navigator&&/^http/.test(location.protocol)){let her=0;const sw=navigator.serviceWorker,ga=w=>{her=1;w.postMessage('nu')};
+/* ---- nieuwe versie: de pagina haalt zelf op, met voortgang, en gaat verder waar het gebleven was ---- */
+const NU='1b7c3648a2',DAG='2026-12-26T09:33:00Z';
+if('serviceWorker'in navigator&&/^http/.test(location.protocol)){const sw=navigator.serviceWorker;let her=0,reg=null,loopt=0,laatst=0,klaarW=null,tk=0;
+  const ga=w=>{her=1;w.postMessage('nu')},vrij=()=>!$('menu').hidden&&['blad','set','about'].every(i=>!$(i)||$(i).hidden)&&!bezig;
+  const datum=()=>{const d=new Date(DAG);return isNaN(d)?'':d.toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).replace(',','')};
+  const up=(t,p)=>{let b=$('a-up');if(!b){b=document.createElement('button');b.id='a-up';b.className='glass';bak.append(b);b.onclick=()=>klaarW?ga(klaarW):zoek(1)}b.textContent=t;if(p==null)b.style.removeProperty('--p');else b.style.setProperty('--p',p.toFixed(3));return b};
+  const rust=()=>{clearTimeout(tk);if(!loopt&&!klaarW)up('Controleer op updates')},even=(t,s=6)=>{up(t);clearTimeout(tk);tk=setTimeout(rust,s*1e3)};
+  const wacht=(f,ms)=>new Promise(ok=>{const t0=Date.now(),k=setInterval(()=>{const r=f();if(r||Date.now()-t0>ms){clearInterval(k);ok(r)}},250)});
   sw.addEventListener('controllerchange',()=>{if(her)location.reload()});
-  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{/* op het startscherm meteen overstappen, tijdens het spelen pas op een tik */const vrij=()=>!$('menu').hidden&&['blad','set','about'].every(i=>!$(i)||$(i).hidden)&&!bezig,nieuw=w=>{if(vrij()){knop('a-nw','Nieuwe versie klaar, even geduld',()=>ga(w));setTimeout(()=>{if(vrij())ga(w);else knop('a-nw','Nieuwe versie klaar. Tik om bij te werken',()=>ga(w))},1200)}else knop('a-nw','Nieuwe versie klaar. Tik om bij te werken',()=>ga(w))};if(r.waiting&&sw.controller){ga(r.waiting);return}
-    setTimeout(()=>r.update().catch(()=>{}),1500);
-    r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state=='installed'&&sw.controller)nieuw(w)})});
-    /* deze versie past niet meer bij wat er op internet staat: meteen bijwerken */addEventListener('wv-oud',()=>{const go=()=>r.waiting&&ga(r.waiting);if(r.waiting)return go();r.update().then(()=>{const w=r.installing;if(w)w.addEventListener('statechange',go);else go()}).catch(()=>{})});
-    addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}
+  /* de nieuwe versie vraagt wie de bestanden ophaalt: deze pagina */sw.addEventListener('message',e=>{if(e.data=='wie'&&e.ports[0])e.ports[0].postMessage('pagina')});if(sw.startMessages)sw.startMessages();
+  /* op het startscherm meteen overstappen, tijdens het spelen zodra je weer op het startscherm bent */
+  const over=w=>{if(klaarW==w)return;klaarW=w;clearTimeout(tk);up('Nieuwe versie klaar. Tik om bij te werken');const k=setInterval(()=>{if(klaarW!=w)return clearInterval(k);if(vrij()){clearInterval(k);up('Bijwerken, even geduld');setTimeout(()=>ga(w),900)}},1200)};
+  async function stap(){/* alles staat klaar: nu de app zelf vervangen */if(!reg)reg=await sw.getRegistration();if(!reg)return location.reload();if(reg.waiting)return over(reg.waiting);
+    for(let k=0;k<4;k++){try{await reg.update()}catch(e){}const w=await wacht(()=>reg.waiting||reg.installing,3e3);if(w){await wacht(()=>w.state=='installed'||w.state=='activated'||w.state=='redundant',9e4);if(reg.waiting)return over(reg.waiting)}await new Promise(r=>setTimeout(r,2500*(k+1)))}throw Error('nog niet klaar')}
+  async function zoek(hand){if(loopt||klaarW)return;if(!hand&&Date.now()-laatst<6e4)return;loopt=1;laatst=Date.now();clearTimeout(tk);if(hand)up('Zoeken naar een nieuwe versie');let j=null,fout='';
+    try{const r=await fetch('versie.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;j=await r.json()}catch(e){loopt=0;hand?even(navigator.onLine===false?'Geen internet. Probeer het straks nog eens':'Het lukte niet om te zoeken. Probeer het straks nog eens'):rust();return}
+    if(j.v==NU){loopt=0;hand?even('Je hebt de nieuwste versie'+(datum()?' ('+datum()+')':'')):rust();return}
+    try{const L=await WVAPP.nieuw(j.pk),T=L.reduce((a,n)=>a+j.pk[n][1],0);let g=0;const meld=()=>{const p=T?g/T:1;up('Nieuwe versie ophalen: '+Math.floor(p*100)+'% van '+mb(T),p)};
+      if(T){meld();for(const n of L){let vorig=g;for(let k=0;;k++)try{await WVAPP.halen(n,j.pk[n],d=>{g+=d;meld()});break}catch(e){g=vorig;if(k>2)throw e;await new Promise(r=>setTimeout(r,1500*(k+1)))}}}
+      up('Nieuwe versie klaarzetten',1);await stap();loopt=0}catch(e){loopt=0;clearTimeout(tk);up('Het ophalen stopte. Tik om verder te gaan')}}
+  rust();
+  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;if(r.waiting&&sw.controller){ga(r.waiting);return}
+    /* eerst de wereld laden, dan pas zoeken */const w=setInterval(()=>{if(!$('go').disabled){clearInterval(w);zoek()}},900);setInterval(()=>{if(!document.hidden)zoek()},18e5);
+    /* deze versie past niet meer bij wat er op internet staat: meteen bijwerken */addEventListener('wv-oud',()=>{laatst=0;zoek(1).then(()=>klaarW&&ga(klaarW))});
+    addEventListener('visibilitychange',()=>{if(!document.hidden)zoek()})}).catch(()=>{})}
+/* stond in de vorige versie alles op het apparaat, haal het dan vanzelf weer compleet binnen */
+if(los){const w=setInterval(async()=>{if($('go').disabled)return;clearInterval(w);try{if(navigator.onLine===false||!await caches.match('alles.json'))return;await bewaar();const b=$('a-bew');if(b&&!bezig)b.click()}catch(e){}},1500)}
 })();
 </script>
 <script type="module" onerror="document.querySelector('#go span').textContent='Kon 3D niet laden, ververs de pagina'">

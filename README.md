@@ -9,6 +9,7 @@ Een rustige 3D-dierensimulator. Je leeft als draak of gevleugelde eenhoorn in ze
 - **iPad:** open het adres in Safari, tik op de deelknop, op Toon meer en op Zet op beginscherm. Zet Open als webapp aan en tik op Voeg toe.
 - **Android:** open het adres in Chrome, tik op de drie puntjes, op Installeren en snelkoppeling maken en op Installeren.
 - Open daarna de app en tik op Bewaar alles voor onderweg. Dan speelt het spel ook zonder internet.
+- Nieuwe versies haalt de app vanzelf op zodra er internet is. Zelf kijken kan met Controleer op updates op het startscherm.
 
 ## Bestanden
 
