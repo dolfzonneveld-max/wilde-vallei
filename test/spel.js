@@ -6,7 +6,8 @@ import { extname, join, resolve, sep } from 'node:path';
 
 export const MAP = resolve(import.meta.dirname, '..');
 export const WERELDEN = ['dal', 'trop', 'zand', 'ijs', 'vuur', 'wolk'];
-const WACHT = 90_000;
+/* ruim, want zonder videokaart wisselt de laadtijd sterk */
+const WACHT = 150_000;
 
 const SOORT = {
   '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json',
