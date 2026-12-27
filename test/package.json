@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test spel.test.js"
+    "test": "node --test --test-concurrency=1 spel.test.js internet.test.js samen.test.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"

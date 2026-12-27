@@ -6,7 +6,7 @@ permissions:
 jobs:
   spel:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: test
@@ -19,5 +19,5 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Open het spel en laad elke wereld
+      - name: Test het spel, zonder internet en samen
         run: npm test

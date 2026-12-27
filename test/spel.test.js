@@ -4,13 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
-import { MAP, WERELDEN, laadRuimteEnMaan, lijsten, openWereld, pakketFouten, serveer } from './spel.js';
+import { CHROME, MAP, WERELDEN, laadRuimteEnMaan, lijsten, openWereld, pakketFouten, serveer } from './spel.js';
 
 let browser, server;
 before(async () => {
   server = await serveer();
-  /* tekent met de processor, want de computer van GitHub heeft geen videokaart */
-  browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch(CHROME);
 });
 after(async () => { await browser?.close(); server?.stop(); });
 
@@ -33,12 +32,31 @@ test('het startscherm toont precies de geteste werelden', async () => {
   await pagina.close();
 });
 
+test('het spel, sw.js en versie.json hebben hetzelfde versiekenmerk', () => {
+  const lees = (naam, zoek) => readFileSync(join(MAP, naam), 'utf8').match(zoek)?.slice(1);
+  const { v, d } = JSON.parse(readFileSync(join(MAP, 'versie.json'), 'utf8'));
+  assert.deepEqual(lees('index.html', /NU='(\w+)',DAG='([^']+)'/), [v, d]);
+  assert.deepEqual(lees('sw.js', /V='(\w+)'/), [v]);
+});
+
 for (const wereld of WERELDEN) test(`wereld ${wereld} laadt zonder foutmelding`, async () => {
   assert.deepEqual(await openWereld(browser, server.url, wereld), []);
 });
 
 test('de ruimte en de maan laden zonder foutmelding', async () => {
   assert.deepEqual(await openWereld(browser, server.url, 'dal', laadRuimteEnMaan), []);
+});
+
+test('lopen met het toetsenbord', async () => {
+  assert.deepEqual(await openWereld(browser, server.url, 'dal', async pagina => {
+    await pagina.locator('#go').click();
+    for (const toets of ['w', 'ArrowUp']) {
+      await pagina.keyboard.down(toets);
+      await pagina.waitForFunction(() => sim.me.v > .5, null, { timeout: 30_000 });
+      await pagina.keyboard.up(toets);
+      await pagina.waitForFunction(() => sim.me.v < .05, null, { timeout: 30_000 });
+    }
+  }), []);
 });
 
 /* Afwijkende gevallen: hier moet de controle zelf een fout vinden. */

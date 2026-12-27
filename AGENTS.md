@@ -11,7 +11,9 @@ De algemene regels staan in `AGENTS.md` van de repository `ai-company`. Lees die
 - Testen: eenmalig `npm ci` en `npx playwright install chromium` in de map `test`, daarna `npm test`. Dezelfde test draait vanzelf bij elke pull request.
 - Wat live gaat bij samenvoegen: alles op `main`, meteen, via GitHub Pages. De iPads halen een nieuwe versie van het spel vanzelf op.
 - Elk pakket in `pak/` heet in `index.html`, `sw.js` en `versie.json` met hetzelfde controlegetal: de eerste tien tekens van de SHA-256. Wijzig ze samen.
-- De test opent het spel in Chrome zonder videokaart. Hij bewijst niet dat het op een iPad goed loopt, en test samen spelen en spelen zonder internet niet.
+- Wijzig je `index.html`, geef de versie dan een nieuw kenmerk: `NU` en `DAG` in `index.html`, `v` en `d` in `versie.json` en `V` in `sw.js`. Anders halen de iPads de wijziging niet op.
+- De tests openen het spel in Chrome zonder videokaart. Zij bewijzen niet dat het op een iPad goed loopt.
+- Samen spelen wordt getest via een nagemaakte doorgeefserver in de test zelf. Of de openbare servers werken, testen zij niet.
 
 ## Code Review Rules
 
