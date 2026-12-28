@@ -2,7 +2,7 @@
 
 De algemene regels staan in `AGENTS.md` van de repository `ai-company`. Lees die eerst. Heb je er geen toegang toe, meld dat dan en voer alleen uit wat hieronder staat.
 
-- Schrijf nooit rechtstreeks naar `main`. Werk via een pull request en laat Dolf samenvoegen.
+- Schrijf nooit rechtstreeks naar `main`. Werk via een pull request. Wie samenvoegt en onder welke voorwaarden, staat in `AGENTS.md` van `ai-company`. Kun je die niet lezen, voeg dan niet samen.
 - Zet geen persoonlijke gegevens, wachtwoorden of sleutels in deze repository. Zij is openbaar.
 
 ## Technisch
