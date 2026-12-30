@@ -59,11 +59,62 @@ test('lopen met het toetsenbord', async () => {
   }), []);
 });
 
+/* Zet de speler op vier meter van de poolvos, op uur `uur`, met `speel_` om het spel een aantal seconden of tot `klaar` te laten doorlopen. */
+const bijPoolvos = (pagina, uur) => pagina.evaluate(async uur => {
+  sim.hold();
+  document.querySelector('#go').click();
+  const groep = sim.packs.find(p => p.k === 'poolvos');
+  for (let i = 0; i < 3000 && !groep.m.length; i++) { sim.step(.05); await new Promise(ok => setTimeout(ok, 20)); }
+  const vos = groep.m[0], stand = window.stand_ = { vlucht: 0 };
+  sim.uur(uur);
+  sim.put(vos.p.x + 4, vos.p.z, 0);
+  window.speel_ = (tijd, klaar = () => false) => {
+    for (let i = 0; i < tijd * 20; i++) {
+      if (i % 200 === 0) sim.uur(uur);
+      sim.step(.05);
+      if (vos.st === 'vlucht') stand.vlucht++;
+      if (klaar(vos, sim.spell)) return true;
+    }
+    return false;
+  };
+  window.vos_ = vos;
+}, uur);
+
+test('poolvos: in de nacht slaat hij met zijn staart, komt er noorderlicht, dooft dat en herhaalt het zich', async () => {
+  assert.deepEqual(await openWereld(browser, server.url, 'ijs', async pagina => {
+    await bijPoolvos(pagina, .4);
+    const r = await pagina.evaluate(() => {
+      const r = { vooraf: sim.spell.vl, hoog: -9, laag: 9 }, plek = new sim.T.Vector3();
+      r.slag = speel_(30, vos => {
+        if (vos.sla) { vos.pb.tail3.getWorldPosition(plek); r.hoog = Math.max(r.hoog, plek.y - vos.p.y); if (vos.slagen) r.laag = plek.y - vos.p.y; }
+        return vos.slagen === 1;
+      });
+      r.licht = speel_(15, (vos, s) => s.vl > .9);
+      r.eenhoorn = sim.spell.nl;
+      r.gedoofd = speel_(90, (vos, s) => s.vl === 0);
+      r.nogEens = speel_(120, vos => vos.slagen === 2) && speel_(15, (vos, s) => s.vl > .9);
+      r.vlucht = stand_.vlucht;
+      return r;
+    });
+    assert.ok(r.hoog > .4, `staart komt niet omhoog: ${r.hoog}`);
+    assert.ok(r.laag < .12, `staart raakt de grond niet: ${r.laag}`);
+    const { hoog, laag, ...rest } = r;
+    assert.deepEqual(rest, { vooraf: 0, slag: true, licht: true, eenhoorn: 0, gedoofd: true, nogEens: true, vlucht: 0 });
+  }), []);
+});
+
 /* Afwijkende gevallen: hier moet de controle zelf een fout vinden. */
 function metKopie(werk) {
   const map = mkdtempSync(join(tmpdir(), 'pak-'));
   try { cpSync(join(MAP, 'pak'), map, { recursive: true }); return werk(map); } finally { rmSync(map, { recursive: true }); }
 }
+
+test('afwijkend: overdag slaat de poolvos niet en komt er geen noorderlicht', async () => {
+  assert.deepEqual(await openWereld(browser, server.url, 'ijs', async pagina => {
+    await bijPoolvos(pagina, 12);
+    assert.deepEqual(await pagina.evaluate(() => ({ iets: speel_(150, (vos, s) => vos.sla > 0 || vos.slagen > 0 || s.vl > 0), vlucht: stand_.vlucht })), { iets: false, vlucht: 0 });
+  }), []);
+});
 
 test('afwijkend: een weggehaald wereldpakket wordt gemeld bij het openen', async () => {
   const kapot = await serveer(['pak/zand.bin']);
