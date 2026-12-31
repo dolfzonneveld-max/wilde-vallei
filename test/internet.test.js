@@ -35,6 +35,13 @@ async function tablet(werk, stuk) {
 /* Wacht tot de app zelf bewaard is: het deel dat het spel start zonder internet. */
 const appBewaard = pagina => pagina.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 
+/* Stopt het tekenen, anders komt een tik zonder videokaart te laat aan. Kiest daarna het formaat van een iPad:
+   op 480 bij 320 ligt een knop over de wereldkaarten. */
+async function opIpad(pagina) {
+  await pagina.evaluate(() => sim.hold());
+  await pagina.setViewportSize({ width: 1024, height: 768 });
+}
+
 /* Tikt op de knop en wacht tot het bewaren klaar is of stopt. Geeft de tekst die de speler dan ziet. */
 async function bewaarAlles(pagina) {
   /* eerst het tekenen stoppen, anders duurt het bewaren zonder videokaart veel langer */
@@ -101,6 +108,7 @@ test('afwijkend: na een mislukte wereld zonder internet laat een tik op een dier
     const uit = await open('dal', async p => {
       await appBewaard(p);
       await internet(false);
+      await opIpad(p);
       await p.locator('#wer [data-w="zand"]').click();
       assert.equal(await startknop(p), 'Geen internet. Terug naar het dal');
       await p.locator('#pick [data-k="schimmel"]').click();
@@ -121,6 +129,7 @@ test('afwijkend: opnieuw proberen na een mislukte wereld opent dezelfde wereld',
     const uit = await open('dal', async p => {
       await appBewaard(p);
       net.aan = false;
+      await opIpad(p);
       await p.locator('#wer [data-w="zand"]').click();
       assert.equal(await startknop(p), 'Laden mislukt. Tik om het opnieuw te proberen');
       net.aan = true;
