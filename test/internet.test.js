@@ -35,6 +35,13 @@ async function tablet(werk, stuk) {
 /* Wacht tot de app zelf bewaard is: het deel dat het spel start zonder internet. */
 const appBewaard = pagina => pagina.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 
+/* Stopt het tekenen, anders komt een tik zonder videokaart te laat aan. Kiest daarna het formaat van een iPad:
+   op 480 bij 320 ligt een knop over de wereldkaarten. */
+async function opIpad(pagina) {
+  await pagina.evaluate(() => sim.hold());
+  await pagina.setViewportSize({ width: 1024, height: 768 });
+}
+
 /* Tikt op de knop en wacht tot het bewaren klaar is of stopt. Geeft de tekst die de speler dan ziet. */
 async function bewaarAlles(pagina) {
   /* eerst het tekenen stoppen, anders duurt het bewaren zonder videokaart veel langer */
@@ -94,4 +101,43 @@ test('afwijkend: als het bewaren stuk is, merkt de test dat', async () => {
   await tablet(async ({ open }) => {
     await open('dal', async p => { await appBewaard(p); assert.notEqual(await bewaarAlles(p), BEWAARD); });
   }, ['index.html', 'await k.put(sl(n),', 'await 0&&(']);
+});
+
+test('afwijkend: na een mislukte wereld zonder internet laat een tik op een dier de terugknop staan', async () => {
+  await tablet(async ({ open, internet }) => {
+    const uit = await open('dal', async p => {
+      await appBewaard(p);
+      await internet(false);
+      await opIpad(p);
+      await p.locator('#wer [data-w="zand"]').click();
+      assert.equal(await startknop(p), 'Geen internet. Terug naar het dal');
+      await p.locator('#pick [data-k="schimmel"]').click();
+      await p.waitForFunction(() => !document.querySelector('#go').disabled, null, { timeout: WACHT, polling: 100 });
+      assert.equal((await p.locator('#go').textContent()).trim(), 'Geen internet. Terug naar het dal');
+      await p.locator('#go').click();
+      await p.waitForFunction(() => window.sim && !document.querySelector('#go').disabled, null, { timeout: WACHT, polling: 250 });
+      assert.equal((await p.locator('#go').textContent()).trim(), 'Begin');
+      assert.equal(await p.locator('#wer [aria-checked=true]').getAttribute('data-w'), 'dal');
+      assert.equal(await p.locator('#menu').isVisible(), true);
+    });
+    assert.deepEqual(uit.fouten.filter(f => f.startsWith('fout in het spel:')), []);
+  });
+});
+
+test('afwijkend: opnieuw proberen na een mislukte wereld opent dezelfde wereld', async () => {
+  await tablet(async ({ open, net }) => {
+    const uit = await open('dal', async p => {
+      await appBewaard(p);
+      net.aan = false;
+      await opIpad(p);
+      await p.locator('#wer [data-w="zand"]').click();
+      assert.equal(await startknop(p), 'Laden mislukt. Tik om het opnieuw te proberen');
+      net.aan = true;
+      await p.locator('#go').click();
+      await p.waitForFunction(() => window.sim && !document.querySelector('#go').disabled, null, { timeout: WACHT, polling: 250 });
+      assert.equal((await p.locator('#go').textContent()).trim(), 'Begin');
+      assert.equal(await p.locator('#wer [aria-checked=true]').getAttribute('data-w'), 'zand');
+    });
+    assert.deepEqual(uit.fouten.filter(f => f.startsWith('fout in het spel:')), []);
+  });
 });
