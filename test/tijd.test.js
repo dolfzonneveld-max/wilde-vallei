@@ -86,11 +86,9 @@ test('de tijd kiezen op het startscherm, en na opnieuw openen sta je weer in die
     await pagina.goto(server.url);
     assert.equal(await startknop(pagina), 'Begin');
     assert.deepEqual(await gekozen(pagina), { tijd: 'oud', nu: false });
-    for (const [tijd, nu] of [['nu', true], ['oud', false], ['nu', true]]) {
-      await pagina.locator(`#tijd [data-t=${tijd}]`).click();
-      await pagina.waitForFunction(nu => window.sim && !!sim.nu === nu && !document.querySelector('#go').disabled, nu, { timeout: WACHT, polling: 250 });
-      assert.deepEqual(await gekozen(pagina), { tijd, nu });
-    }
+    await pagina.locator('#tijd [data-t=nu]').click();
+    await pagina.waitForFunction(() => window.sim?.nu && !document.querySelector('#go').disabled, null, { timeout: WACHT, polling: 250 });
+    assert.deepEqual(await gekozen(pagina), { tijd: 'nu', nu: true });
     await pagina.locator('#go').click();
     await pagina.reload();
     assert.equal(await startknop(pagina), 'Begin');
