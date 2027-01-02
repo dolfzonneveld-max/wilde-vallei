@@ -85,6 +85,28 @@ for (const wereld of WERELDEN) test(`huidige tijd in ${wereld}: dieren rusten ni
   }, 'nu'), []);
 });
 
+test("auto's hebben een gladde, gesloten vorm met ramen en lampen, en blijven licht genoeg voor een oudere iPad", async () => {
+  assert.deepEqual(await openWereld(browser, server.url, 'dal', async pagina => {
+    await stil(pagina);
+    const r = await pagina.evaluate(() => Object.entries(sim.nu.vormen).map(([soort, [dicht, ver]]) => {
+      const fout = [];
+      for (const m of [dicht, ver]) {
+        const n = m.geometry.attributes.normal, p = m.geometry.attributes.position;
+        for (let i = 0; i < n.count; i++) {
+          if (Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) > .01) { fout.push('normaal'); break; }
+          if (![p.getX(i), p.getY(i), p.getZ(i)].every(Number.isFinite)) { fout.push('punt'); break; }
+        }
+      }
+      /* de plaat bevat ruit, kunststof, koplamp en achterlicht */
+      const { data } = sim.nu.plaat[soort].image, vol = [0, 0, 0, 0];
+      for (let i = 0; i < data.length; i++) if (data[i] > 200) vol[i % 4]++;
+      return { soort, fout, dicht: dicht.geometry.index.count / 3, ver: ver.geometry.index.count / 3, leeg: vol.filter(v => v < 40).length };
+    }));
+    assert.equal(r.length, 5);
+    for (const a of r) assert.ok(!a.fout.length && !a.leeg && a.dicht > 1500 && a.dicht < 2600 && a.ver < 800, JSON.stringify(a));
+  }, 'nu'), []);
+});
+
 test('een auto rijdt tegen elk soort dier aan: niemand valt eraf en je speelt door', async () => {
   assert.deepEqual(await openWereld(browser, server.url, 'dal', async pagina => {
     await stil(pagina);
