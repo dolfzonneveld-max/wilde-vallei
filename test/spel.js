@@ -76,11 +76,12 @@ export function luister(pagina, fouten) {
   pagina.on('requestfailed', r => { if (!mag(r.url())) fouten.push(`niet opgehaald: ${r.url()}`); });
 }
 
-/* Kiest de wereld en het lichte beeld voordat het spel begint. */
-export const kiesVooraf = (doel, wereld) => doel.addInitScript(w => {
+/* Kiest de wereld, zo nodig de tijd (`oud` of `nu`) en het lichte beeld voordat het spel begint. */
+export const kiesVooraf = (doel, wereld, tijd) => doel.addInitScript(([w, t]) => {
   localStorage.setItem('wv-wereld', w);
+  if (t) localStorage.setItem('wv-tijd', t);
   localStorage.setItem('wv-inst', '{"beeld":"licht"}');
-}, wereld);
+}, [wereld, tijd]);
 
 /* Wacht tot de wereld geladen is of het laden mislukt. Geeft de tekst van de startknop. */
 export const startknop = pagina => pagina.waitForFunction(() => {
@@ -88,15 +89,15 @@ export const startknop = pagina => pagina.waitForFunction(() => {
   return (window.sim && !document.querySelector('#go').disabled) || /mislukt|geen|kon/i.test(t) ? t : false;
 }, null, { timeout: WACHT, polling: 250 }).then(h => h.jsonValue());
 
-/* Opent een wereld als nieuwe speler. `daarna` krijgt de pagina als het spel klaarstaat.
+/* Opent een wereld als nieuwe speler, in de sprookjestijd of met `tijd` in een andere. `daarna` krijgt de pagina als het spel klaarstaat.
    Geeft de fouten terug die de speler of de browser zag. */
-export async function openWereld(browser, url, wereld, daarna) {
+export async function openWereld(browser, url, wereld, daarna, tijd) {
   const context = await browser.newContext({ viewport: { width: 480, height: 320 }, serviceWorkers: 'block' });
   const fouten = [];
   try {
     const pagina = await context.newPage();
     luister(pagina, fouten);
-    await kiesVooraf(pagina, wereld);
+    await kiesVooraf(pagina, wereld, tijd);
     await pagina.goto(url);
     const knop = await startknop(pagina);
     if (knop !== 'Begin') fouten.push(`startknop meldt: ${knop}`);

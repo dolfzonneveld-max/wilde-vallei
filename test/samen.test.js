@@ -50,10 +50,10 @@ function tekenNiet() {
 }
 
 /* Zet een aantal spelers klaar op het startscherm, elk met een eigen tablet. */
-async function metSpelers(werelden, werk, { stuk, rechtstreeks = false } = {}) {
+async function metSpelers(werelden, werk, { tijden = [], stuk, rechtstreeks = false } = {}) {
   const server = await serveer([], stuk), relais = doorgeefserver(), contexten = [];
   try {
-    const spelers = await Promise.all(werelden.map(async wereld => {
+    const spelers = await Promise.all(werelden.map(async (wereld, nr) => {
       const context = await browser.newContext({ viewport: { width: 480, height: 320 }, serviceWorkers: 'block' });
       contexten.push(context);
       await relais.koppel(context);
@@ -66,7 +66,7 @@ async function metSpelers(werelden, werk, { stuk, rechtstreeks = false } = {}) {
       const pagina = await context.newPage();
       pagina.fouten = [];
       luister(pagina, pagina.fouten);
-      await kiesVooraf(pagina, wereld);
+      await kiesVooraf(pagina, wereld, tijden[nr]);
       await pagina.goto(server.url);
       assert.equal(await startknop(pagina), 'Begin');
       return pagina;
@@ -153,6 +153,26 @@ test('de ander ziet de poolvos met vleugels, dezelfde bol en hetzelfde noorderli
     await Promise.all([maker, gast].map(p => p.evaluate(() => sim.render())));
     assert.deepEqual([maker.fouten, gast.fouten], [[], []]);
   });
+});
+
+/* De speler die de code maakt, kiest de tijd. De ander gaat vanzelf mee, ook terug naar de sprookjestijd. */
+for (const tijden of [['nu', 'oud'], ['oud', 'nu']]) test(`samen spelen in dezelfde tijd: de maker kiest ${tijden[0]}, de gast stond op ${tijden[1]}`, async () => {
+  await metSpelers(['dal', 'dal'], async ([maker, gast]) => {
+    assert.deepEqual(await Promise.all([maker, gast].map(p => p.evaluate(() => !!sim.nu))), tijden.map(t => t === 'nu'));
+    await vulIn(gast, await maakCode(maker));
+    await Promise.all([verbonden(maker), verbonden(gast)]);
+    await Promise.all([sluit(maker), sluit(gast)]);
+    await maker.locator('#go').click();
+    await wacht(gast, nu => !!window.sim && !!sim.nu === nu && !document.querySelector('#go').disabled, tijden[0] === 'nu');
+    assert.equal(await gast.locator('#tijd [aria-checked=true]').getAttribute('data-t'), tijden[0]);
+    if (await gast.locator('#go').isVisible()) await gast.locator('#go').click();
+    await wacht(gast, () => sim.s.mode === 'play');
+    await zietLopen(maker, gast);
+    /* dezelfde plattegrond: wegen en huizen staan bij beide op dezelfde plek */
+    const kaart = p => p.evaluate(() => sim.nu && [sim.nu.huis, ...sim.nu.weg.map(k => Math.round(k.L))].join());
+    assert.equal(await kaart(gast), await kaart(maker));
+    assert.deepEqual([maker.fouten, gast.fouten], [[], []]);
+  }, { tijden });
 });
 
 /* Beide spelers bereiken de doorgeefserver, en vinden elkaar daar toch niet. */
