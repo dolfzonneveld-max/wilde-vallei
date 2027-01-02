@@ -82,6 +82,18 @@ test('poolvos: noorderlicht in de nacht, en overdag (afwijkend) gebeurt er niets
   }), []);
 });
 
+test('afwijkend: de toetsen voor steigeren, regen, licht en bloei doen niets bij de poolvos en het spel loopt door', async () => {
+  assert.deepEqual(await openWereld(browser, server.url, 'dal', async pagina => {
+    await begin(pagina, 'poolvos');
+    for (const toets of ['r', '1', '2', 'f']) {
+      await pagina.keyboard.down(toets);
+      await pagina.evaluate(() => loop(20));
+      await pagina.keyboard.up(toets);
+    }
+    assert.deepEqual(await pagina.evaluate(() => { loop(20); return [sim.me.act, sim.spell.regen, sim.spell.licht, sim.spell.bl]; }), [null, 0, 0, 0]);
+  }), []);
+});
+
 /* Wacht tot de bol er is: hoog boven de wereld, en daarna in de ruimte. */
 for (const dier of ['poolvos', 'schimmel', 'rood', 'groen']) test(`bol om ruiter en dier: ${dier}, en op aarde is hij weg`, async () => {
   assert.deepEqual(await openWereld(browser, server.url, 'dal', async pagina => {
