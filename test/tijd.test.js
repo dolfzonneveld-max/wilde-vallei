@@ -45,6 +45,46 @@ for (const wereld of WERELDEN) test(`huidige tijd in ${wereld}: wegen, gebouwen,
   }, 'nu'), []);
 });
 
+for (const wereld of WERELDEN) test(`huidige tijd in ${wereld}: dieren rusten niet op het asfalt of in een gebouw en iedereen draagt kleren van nu`, async () => {
+  assert.deepEqual(await openWereld(browser, server.url, wereld, async pagina => {
+    await pagina.waitForFunction(() => sim.herd.length === 4, null, { timeout: WACHT });
+    await stil(pagina);
+    const r = await pagina.evaluate(async () => {
+      const { nu, herd, vee_: vee, packs, folk } = sim, fout = [];
+      /* rustende dieren op een plek waar zij niet horen; oversteken mag */
+      const kijk = () => {
+        const L = [...herd.map(n => ['paard', n.pos, n.v]), ...vee.map(d => [d.id, d.p, d.v]), ...packs.flatMap(p => p.m.map(m => [p.k, m.p, m.v]))];
+        return L.filter(([, p, v]) => nu.inGebouw(p.x, p.z) || v < .05 && nu.wegD(p.x, p.z) < nu.WB).map(([k, p]) => `${k} ${p.x | 0},${p.z | 0}`);
+      };
+      /* de kudde op de weg gezet: die loopt er zelf af */
+      const P = nu.weg.slice().sort((a, b) => b.L - a.L)[0].P, m = P.length >> 1;
+      herd.forEach((n, i) => { const p = P[m + i * 3]; n.pos.set(p.x, sim.gh(p.x, p.z), p.z); n.st = 'graze'; n.tm = 1; });
+      sim.put(P[m].x + 25, P[m].z + 25);
+      loop(60);
+      let op = 0;
+      for (let i = 0; i < 12; i++) { loop(4); const f = kijk(); op += f.length; fout.push(...f); }
+      /* kleren: voor elk soort bewoner een moderne set, echte broekspijpen en geen rok tot op de grond */
+      const oud = folk.filter(f => f.dl).map(f => `${f.id} met los middeleeuws goed`).slice(0, 5);
+      for (const id of new Set(folk.map(f => f.id))) {
+        if (!nu.kleed[id]) { oud.push(id); continue; }
+        const S = await sim.soort(id), g = S.L[0].g, p = g.attributes.position, uv = g.attributes.uv, ca = g.attributes.ca, h = S.j.rust[0][1];
+        let been = 0, rok = 0;
+        for (let i = 0; i < p.count; i++) {
+          const y = p.getY(i) / h;
+          if (y < .4 && y > .25) uv.getX(i) < .625 ? been++ : !ca.getY(i) && rok++;
+        }
+        if (been < 20 || rok) oud.push(`${id} been ${been} rok ${rok}`);
+      }
+      /* iedereen heeft straten om door te lopen; zonder straat liep het spel vast */
+      const verdwaald = folk.filter(f => !f.zone.n.length).length;
+      return { verdwaald, op, fout: [...new Set(fout)].slice(0, 8), oud, mensen: folk.length };
+    });
+    assert.ok(r.mensen > 50 && !r.verdwaald, JSON.stringify(r));
+    assert.ok(!r.oud.length, `oude kleren: ${r.oud}`);
+    assert.ok(r.op <= 3, `dieren op het asfalt of in een gebouw: ${JSON.stringify(r)}`);
+  }, 'nu'), []);
+});
+
 test('een auto rijdt tegen elk soort dier aan: niemand valt eraf en je speelt door', async () => {
   assert.deepEqual(await openWereld(browser, server.url, 'dal', async pagina => {
     await stil(pagina);
