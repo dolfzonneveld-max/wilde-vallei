@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
-import { CHROME, WACHT, WERELDEN, openWereld, serveer, startknop } from './spel.js';
+import { CHROME, WACHT, WERELDEN, laadRuimteEnMaan, openWereld, serveer, startknop } from './spel.js';
 
 let browser, server;
 before(async () => {
@@ -97,6 +97,34 @@ test('de tijd kiezen op het startscherm, en na opnieuw openen sta je weer in die
     assert.deepEqual(await gekozen(pagina), { tijd: 'nu', nu: true });
     assert.equal(await pagina.locator('#wer [aria-checked=true]').getAttribute('data-w'), 'dal');
   } finally { await context.close(); }
+});
+
+test('het verkeer is stil in de ruimte', async () => {
+  assert.deepEqual(await openWereld(browser, server.url, 'dal', async pagina => {
+    await laadRuimteEnMaan(pagina);
+    await stil(pagina);
+    await pagina.locator('#go').click();
+    /* naast een rijdende auto is het verkeer te horen */
+    await pagina.evaluate(() => { const a = sim.nu.auto[0]; loop(1); sim.put(a.p.x + 6, a.p.z, 0); });
+    await pagina.waitForFunction(() => { loop(.2); return sim.nu.geluid > .02; }, null, { timeout: 30_000, polling: 100 });
+    await pagina.evaluate(() => sim.naarMaan());
+    await pagina.waitForFunction(() => { loop(.2); return sim.rm.z > 0 && sim.nu.geluid < .001; }, null, { timeout: 30_000, polling: 100 });
+  }, 'nu'), []);
+});
+
+test('afwijkend: twee keer snel van tijd wisselen start maar één wereld, in de laatste tijd', async () => {
+  assert.deepEqual(await openWereld(browser, server.url, 'dal', async pagina => {
+    await pagina.evaluate(() => {
+      sim.hold();
+      let s = sim;
+      window.gestart = 0;
+      Object.defineProperty(window, 'sim', { configurable: true, get: () => s, set: v => { s = v; if (v) gestart++; } });
+      for (const t of ['nu', 'oud', 'nu']) document.querySelector(`#tijd [data-t=${t}]`).click();
+    });
+    await pagina.waitForFunction(() => gestart && !!sim?.nu && !document.querySelector('#go').disabled, null, { timeout: WACHT, polling: 250 });
+    await pagina.waitForTimeout(3000);
+    assert.equal(await pagina.evaluate(() => gestart), 1);
+  }), []);
 });
 
 test('afwijkend: bij een onbekende bewaarde tijd opent de sprookjestijd, zonder auto\'s', async () => {
