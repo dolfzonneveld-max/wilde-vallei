@@ -130,6 +130,31 @@ for (const rechtstreeks of [false, true]) test(`twee spelers zien elkaar lopen, 
   }, { rechtstreeks });
 });
 
+test('de ander ziet de poolvos met vleugels, dezelfde bol en hetzelfde noorderlicht', async () => {
+  await metSpelers(['dal', 'dal'], async ([maker, gast]) => {
+    await maker.locator('#pick [data-k=poolvos]').click();
+    await wacht(maker, () => !document.querySelector('#go').disabled && sim.me.vos);
+    await maker.evaluate(() => sim.rRuiter({ sex: 'v' }));
+    await vulIn(gast, await maakCode(maker));
+    await Promise.all([verbonden(maker), verbonden(gast)]);
+    await Promise.all([sluit(maker), sluit(gast)]);
+    await maker.locator('#go').click();
+    await gast.locator('#go').click();
+    await wacht(gast, () => sim.vr?.n?.vos && sim.vr.n.wg && sim.vr.zicht);
+    await maker.evaluate(() => { sim.uur(.4); });
+    await gast.evaluate(() => { sim.uur(.4); });
+    await maker.locator('#a-noor').dispatchEvent('pointerdown');
+    await wacht(gast, () => sim.spell.vl > .5 && sim.spell.noor === 1);
+    await maker.locator('#a-fly').dispatchEvent('pointerdown');
+    await wacht(maker, () => sim.me.pos.y > sim.floorY(sim.me.pos.x, sim.me.pos.z, sim.me.pos.y) + 1);
+    await maker.evaluate(() => { sim.me.pos.y += 700; });
+    await wacht(maker, () => sim.rt.bM?.visible && sim.rt.bM.parent === sim.me.o);
+    await wacht(gast, () => sim.vr.rt.bM?.visible && sim.vr.rt.bM.parent === sim.vr.n.o);
+    await Promise.all([maker, gast].map(p => p.evaluate(() => sim.render())));
+    assert.deepEqual([maker.fouten, gast.fouten], [[], []]);
+  });
+});
+
 /* Beide spelers bereiken de doorgeefserver, en vinden elkaar daar toch niet. */
 async function geenVerbinding(een, ander) {
   await Promise.all([een, ander].map(p => wacht(p, () => sim.NET.verb)));
