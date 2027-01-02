@@ -15,11 +15,11 @@ async function tablet(werk, stuk) {
   const context = await browser.newContext({ viewport: { width: 480, height: 320 } });
   await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   /* opent het spel, geeft de startknop en de fouten, en sluit het weer */
-  const open = async (wereld, daarna) => {
+  const open = async (wereld, daarna, tijd) => {
     const pagina = await context.newPage(), fouten = [];
     try {
       luister(pagina, fouten);
-      await kiesVooraf(pagina, wereld);
+      await kiesVooraf(pagina, wereld, tijd);
       await pagina.goto(server.url);
       const knop = await startknop(pagina);
       if (daarna) await daarna(pagina);
@@ -68,6 +68,11 @@ test('na Bewaar alles laadt alles zonder internet', async t => {
     });
     await t.test('de ruimte en de maan', async () => {
       assert.deepEqual(await open('dal', laadRuimteEnMaan), { knop: 'Begin', fouten: [] });
+    });
+    await t.test('de huidige tijd', async () => {
+      let nu;
+      const uit = await open('dal', async p => { nu = await p.evaluate(() => !!sim.nu); }, 'nu');
+      assert.deepEqual({ ...uit, nu }, { knop: 'Begin', fouten: [], nu: true });
     });
   });
 });

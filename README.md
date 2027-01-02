@@ -1,6 +1,6 @@
 # Mystic Fantasy
 
-Een rustige 3D-dierensimulator. Je leeft als draak of gevleugelde eenhoorn in zes werelden, onder water, in de ruimte en op de maan. Zonder punten of opdrachten. Geef je dier een naam en neem een of twee veulens of babydraakjes mee. Tover bloemen, regen en noorderlicht, laat je dier slapen, of speel samen met twee iPads. In de ijswereld woont een poolvos die ’s nachts met zijn staart op de sneeuw slaat, waarna er noorderlicht komt. Namen en keuzes blijven op het apparaat zelf, behalve als je samen speelt: dan gaan je dier, je ruiter en je bewegingen versleuteld naar de andere iPad, via openbare doorgeefservers (shiftr.io, EMQX, HiveMQ, PeerJS, WebTorrent) of rechtstreeks.
+Een rustige 3D-dierensimulator. Je leeft als draak of gevleugelde eenhoorn in zes werelden, onder water, in de ruimte en op de maan. Je kiest zelf de tijd: de sprookjestijd, of de huidige tijd met wegen, een stad, rijdende auto’s en vliegtuigen. Zonder punten of opdrachten. Geef je dier een naam en neem een of twee veulens of babydraakjes mee. Tover bloemen, regen en noorderlicht, laat je dier slapen, of speel samen met twee iPads. In de ijswereld woont een poolvos die ’s nachts met zijn staart op de sneeuw slaat, waarna er noorderlicht komt. Namen en keuzes blijven op het apparaat zelf, behalve als je samen speelt: dan gaan je dier, je ruiter en je bewegingen versleuteld naar de andere iPad, via openbare doorgeefservers (shiftr.io, EMQX, HiveMQ, PeerJS, WebTorrent) of rechtstreeks.
 
 **Spelen:** https://dolfzonneveld-max.github.io/wilde-vallei/
 
